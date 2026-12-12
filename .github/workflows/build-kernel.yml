@@ -13,16 +13,20 @@ jobs:
           apt-get install -y git curl bc bison build-essential flex libssl-dev libelf-dev python3 zip unzip xz-utils cpio rsync device-tree-compiler lz4 kmod gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
       - name: src
         run: git clone --depth=1 https://github.com/xiaoleGun/android_kernel_xiaomi_wayne-4.19 -b Cinderella kernel
+      - name: ksu
+        run: |
+          cd kernel
+          curl -LSs https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh | bash -s v0.9.5
       - name: build
         run: |
-          cp wayne_rom_defconfig kernel/arch/arm64/configs/wayne_rom_defconfig
+          cp wayne_miku_defconfig kernel/arch/arm64/configs/wayne_miku_defconfig
           cd kernel
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          make -j$(nproc) O=out wayne_rom_defconfig
+          make -j$(nproc) O=out wayne_miku_defconfig
           make -j$(nproc) O=out KCFLAGS=-w Image.gz
           cp out/arch/arm64/boot/Image.gz ../Image.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: n
+          name: m
           path: Image.gz
