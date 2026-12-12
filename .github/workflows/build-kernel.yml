@@ -11,7 +11,7 @@ jobs:
           apt-get update
           apt-get install -y git curl bc bison build-essential flex libssl-dev libelf-dev python3 zip unzip xz-utils cpio rsync device-tree-compiler lz4 kmod gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
       - name: src
-        run: git clone --depth=1 https://github.com/xiaoleGun/android_kernel_xiaomi_wayne-4.19 -b master kernel
+        run: git clone --depth=1 https://github.com/xiaoleGun/android_kernel_xiaomi_wayne-4.19 -b Cinderella kernel
       - name: ksu
         run: |
           cd kernel
