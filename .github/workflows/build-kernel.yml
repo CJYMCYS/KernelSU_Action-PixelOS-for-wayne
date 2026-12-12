@@ -10,7 +10,7 @@ jobs:
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y git curl bc bison build-essential flex libssl-dev libelf-dev python3 zip unzip xz-utils cpio rsync device-tree-compiler lz4 kmod gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          apt-get install -y git curl bc bison build-essential flex libssl-dev libelf-dev python3 zip unzip xz-utils cpio rsync device-tree-compiler lz4 kmod gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils
       - name: src
         run: git clone --depth=1 https://github.com/xiaoleGun/android_kernel_xiaomi_wayne-4.19 -b Cinderella kernel
       - name: ksu
@@ -19,10 +19,13 @@ jobs:
           set +e
           curl -LSs https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh -o /tmp/su.sh
           bash /tmp/su.sh v0.9.5 > ../ksu.log 2>&1
-          echo "exit=$?" >> ../ksu.log
-          ls -d drivers/kernelsu >> ../ksu.log 2>&1
-          grep -n kernelsu drivers/Kconfig >> ../ksu.log 2>&1
+          echo "setup_exit=$?" >> ../ksu.log
+          sed -i 's/obj-\$(CONFIG_WITH_KERNEL_SU)/obj-\$(CONFIG_KSU)/' drivers/Makefile
+          echo "--- drivers/Makefile kernelsu line ---" >> ../ksu.log
           grep -n kernelsu drivers/Makefile >> ../ksu.log 2>&1
+          echo "--- Kconfig line ---" >> ../ksu.log
+          grep -n kernelsu drivers/Kconfig >> ../ksu.log 2>&1
+          ls drivers/kernelsu | head -20 >> ../ksu.log 2>&1
       - name: build
         run: |
           cp wayne_miku_defconfig kernel/arch/arm64/configs/wayne_miku_defconfig
@@ -30,11 +33,17 @@ jobs:
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           make -j$(nproc) O=out wayne_miku_defconfig > ../cfg.log 2>&1
-          grep -iE "KSU|KPROBE" out/.config >> ../cfg.log 2>&1
+          grep -iE "CONFIG_KSU|CONFIG_KPROBE" out/.config >> ../cfg.log 2>&1
           make -j$(nproc) O=out KCFLAGS=-w Image.gz
           cp out/arch/arm64/boot/Image.gz ../Image.gz
           cp out/.config ../built.config
+          gzip -dc ../Image.gz > ../Image
+          echo "--- strings check ---" >> ../ksu.log
+          strings ../Image | grep -c KernelSU >> ../ksu.log 2>&1
+          strings ../Image | grep -c kernelsu >> ../ksu.log 2>&1
+          test "$(strings ../Image | grep -c KernelSU)" -gt 0
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: m
           path: |
