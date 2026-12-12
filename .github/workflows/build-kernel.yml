@@ -1,5 +1,7 @@
 name: wayne-ksu
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   k:
     runs-on: ubuntu-latest
@@ -22,6 +24,14 @@ jobs:
           make -j$(nproc) O=out wayne_rom_defconfig
           make -j$(nproc) O=out KCFLAGS=-w
           cp out/arch/arm64/boot/Image.gz ../Image-n.gz
+      - name: pub-n
+        run: |
+          git config user.email ci@ci
+          git config user.name ci
+          git checkout -b outn
+          git add -f Image-n.gz
+          git commit -m outn
+          git push -f origin outn
       - name: build-y
         run: |
           cd kernel
@@ -34,9 +44,8 @@ jobs:
           make -j$(nproc) O=out wayne_rom_defconfig
           make -j$(nproc) O=out KCFLAGS=-w
           cp out/arch/arm64/boot/Image.gz ../Image-y.gz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: k
-          path: |
-            Image-n.gz
-            Image-y.gz
+      - name: pub-y
+        run: |
+          git add -f Image-y.gz
+          git commit -m outy
+          git push -f origin outn
