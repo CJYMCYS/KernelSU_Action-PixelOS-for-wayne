@@ -1,0 +1,30 @@
+name: wayne-ksu
+on: [workflow_dispatch, push]
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    steps:
+      - name: deps
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y git curl bc bison build-essential flex libssl-dev libelf-dev python3 zip unzip xz-utils cpio rsync device-tree-compiler lz4 kmod gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+      - name: src
+        run: git clone --depth=1 https://github.com/xiaoleGun/android_kernel_xiaomi_wayne-4.19 -b master kernel
+      - name: ksu
+        run: |
+          cd kernel
+          curl -LSs https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh | bash -s v0.9.5
+          printf 'CONFIG_KSU=y\nCONFIG_KPROBES=y\nCONFIG_HAVE_KPROBES=y\nCONFIG_KPROBE_EVENTS=y\nCONFIG_KALLSYMS=y\nCONFIG_KALLSYMS_ALL=y\n' >> arch/arm64/configs/vendor/wayne_defconfig
+      - name: build
+        run: |
+          cd kernel
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make -j$(nproc) O=out vendor/wayne_defconfig
+          make -j$(nproc) O=out KCFLAGS=-w
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k
+          path: kernel/out/arch/arm64/boot/Image.gz
