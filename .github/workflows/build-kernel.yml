@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ubuntu:20.04
     steps:
+      - uses: actions/checkout@v4
       - name: deps
         run: |
           export DEBIAN_FRONTEND=noninteractive
