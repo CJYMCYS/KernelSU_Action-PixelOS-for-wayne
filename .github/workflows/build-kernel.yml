@@ -16,15 +16,21 @@ jobs:
         run: |
           cd kernel
           curl -LSs https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh | bash -s v0.9.5
-          printf 'CONFIG_KSU=y\nCONFIG_KPROBES=y\nCONFIG_HAVE_KPROBES=y\nCONFIG_KPROBE_EVENTS=y\nCONFIG_KALLSYMS=y\nCONFIG_KALLSYMS_ALL=y\n' >> arch/arm64/configs/vendor/wayne_defconfig
+      - name: cfg
+        run: cp wayne_rom_defconfig kernel/arch/arm64/configs/wayne_rom_defconfig
       - name: build
         run: |
           cd kernel
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          make -j$(nproc) O=out vendor/wayne_defconfig
+          make -j$(nproc) O=out wayne_rom_defconfig
+          grep -q '^CONFIG_KSU=y' out/.config
+          grep -q '^CONFIG_KPROBES=y' out/.config
+          grep -q '^CONFIG_QCA_CLD_WLAN=y' out/.config
           make -j$(nproc) O=out KCFLAGS=-w
       - uses: actions/upload-artifact@v4
         with:
           name: k
-          path: kernel/out/arch/arm64/boot/Image.gz
+          path: |
+            kernel/out/arch/arm64/boot/Image.gz
+            kernel/out/.config
