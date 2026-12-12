@@ -16,17 +16,29 @@ jobs:
       - name: ksu
         run: |
           cd kernel
-          curl -LSs https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh | bash -s v0.9.5
+          set +e
+          curl -LSs https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh -o /tmp/su.sh
+          bash /tmp/su.sh v0.9.5 > ../ksu.log 2>&1
+          echo "exit=$?" >> ../ksu.log
+          ls -d drivers/kernelsu >> ../ksu.log 2>&1
+          grep -n kernelsu drivers/Kconfig >> ../ksu.log 2>&1
+          grep -n kernelsu drivers/Makefile >> ../ksu.log 2>&1
       - name: build
         run: |
           cp wayne_miku_defconfig kernel/arch/arm64/configs/wayne_miku_defconfig
           cd kernel
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          make -j$(nproc) O=out wayne_miku_defconfig
+          make -j$(nproc) O=out wayne_miku_defconfig > ../cfg.log 2>&1
+          grep -iE "KSU|KPROBE" out/.config >> ../cfg.log 2>&1
           make -j$(nproc) O=out KCFLAGS=-w Image.gz
           cp out/arch/arm64/boot/Image.gz ../Image.gz
+          cp out/.config ../built.config
       - uses: actions/upload-artifact@v4
         with:
           name: m
-          path: Image.gz
+          path: |
+            Image.gz
+            ksu.log
+            cfg.log
+            built.config
