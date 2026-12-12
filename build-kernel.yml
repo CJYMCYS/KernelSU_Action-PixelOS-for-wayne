@@ -1,0 +1,62 @@
+name: Build wayne KernelSU kernel
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:20.04
+    steps:
+      - name: Install dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y git curl ca-certificates bc bison build-essential flex \
+            libssl-dev libelf-dev python3 python3-pip zip unzip xz-utils cpio rsync \
+            device-tree-compiler lz4 liblz4-tool kmod gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+
+      - name: Clone kernel source
+        run: |
+          git clone --depth=1 https://github.com/xiaoleGun/android_kernel_xiaomi_wayne-4.19 -b master kernel
+
+      - name: Integrate KernelSU and config
+        run: |
+          cd kernel
+          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s v0.9.5
+          printf '%s\n' \
+            'CONFIG_KSU=y' \
+            'CONFIG_MODULES=y' \
+            'CONFIG_KPROBES=y' \
+            'CONFIG_HAVE_KPROBES=y' \
+            'CONFIG_KPROBE_EVENTS=y' \
+            'CONFIG_KALLSYMS=y' \
+            'CONFIG_KALLSYMS_ALL=y' \
+            'CONFIG_OVERLAY_FS=y' \
+            >> arch/arm64/configs/vendor/wayne_defconfig
+          tail -n 12 arch/arm64/configs/vendor/wayne_defconfig
+
+      - name: Build kernel
+        run: |
+          cd kernel
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export KBUILD_BUILD_USER=github
+          export KBUILD_BUILD_HOST=actions
+          make -j$(nproc) O=out vendor/wayne_defconfig
+          make -j$(nproc) O=out KCFLAGS="-w"
+
+      - name: Show output
+        run: |
+          ls -l kernel/out/arch/arm64/boot/ || true
+
+      - name: Upload kernel image
+        uses: actions/upload-artifact@v4
+        with:
+          name: wayne-ksu-kernel
+          path: |
+            kernel/out/arch/arm64/boot/Image.gz
+            kernel/out/arch/arm64/boot/Image.gz-dtb
+            kernel/out/arch/arm64/boot/Image
+          if-no-files-found: warn
